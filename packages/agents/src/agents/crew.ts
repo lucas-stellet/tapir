@@ -1,5 +1,6 @@
 import { type RateBook } from "@tapir/quote";
 import { CustomsAgent } from "./customs-agent.js";
+import { CustomsPlaceholderAgent, quoteFallback, RoutePlaceholderAgent, trackingFallback } from "./fallbacks.js";
 import { createPiPrompter, type Prompter } from "./pi.js";
 import { QuoteAgent } from "./quote-agent.js";
 import { RouteAgent } from "./route-agent.js";
@@ -21,9 +22,9 @@ export function createCrew(options: CrewOptions = {}): AgentRunner {
     ...(options.store !== undefined ? { store: options.store } : {}),
     ...(options.backoffMs !== undefined ? { backoffMs: options.backoffMs } : {}),
   });
-  runner.register(new QuoteAgent(prompter, options.rates));
-  runner.register(new RouteAgent(prompter));
-  runner.register(new CustomsAgent(prompter));
-  runner.register(new TrackingAgent(prompter));
+  runner.register(new QuoteAgent(prompter, options.rates), quoteFallback(options.rates));
+  runner.register(new RouteAgent(prompter), new RoutePlaceholderAgent());
+  runner.register(new CustomsAgent(prompter), new CustomsPlaceholderAgent());
+  runner.register(new TrackingAgent(prompter), trackingFallback());
   return runner;
 }
