@@ -5,7 +5,7 @@
  */
 
 import { createAgentSession, SessionManager } from "@earendil-works/pi-coding-agent";
-import { PermanentAgentError } from "./runner.js";
+import { NoCredentialsError } from "./runner.js";
 
 export interface Prompter {
   complete(prompt: string): Promise<string>;
@@ -36,7 +36,7 @@ export function createPiPrompter(options: PiPrompterOptions = {}): Prompter {
       });
       try {
         if (session.model === undefined) {
-          throw new PermanentAgentError(modelFallbackMessage ?? "no model is available for the Pi session");
+          throw new NoCredentialsError(modelFallbackMessage ?? "no model is available for the Pi session");
         }
         await withTimeout(session.prompt(prompt), timeoutMs, () => session.abort());
         return replyText(session.messages);

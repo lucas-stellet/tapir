@@ -21,12 +21,17 @@ export interface Agent {
 /** A failure retrying cannot fix: the input is wrong or the domain refuses it. */
 export class PermanentAgentError extends Error {}
 
+/** No model credentials are configured, so no session can be opened. */
+export class NoCredentialsError extends PermanentAgentError {}
+
 export interface AgentResult {
   id: string;
   role: AgentRole;
   ok: boolean;
   output: unknown;
   attempts: number;
+  /** True only when the role's scripted fallback produced the output. */
+  degraded: boolean;
   error?: string;
 }
 
@@ -76,6 +81,7 @@ const DEFAULT_BACKOFF_MS = 200;
 
 export class AgentRunner {
   private readonly agents = new Map<AgentRole, Agent>();
+  private readonly fallbacks = new Map<AgentRole, Agent>();
   private readonly store: RunStore | undefined;
   private readonly backoffMs: number;
 
@@ -84,8 +90,10 @@ export class AgentRunner {
     this.backoffMs = options.backoffMs ?? DEFAULT_BACKOFF_MS;
   }
 
-  register(agent: Agent): void {
+  /** `fallback` serves the role's runs when no model credentials exist; its results are degraded. */
+  register(agent: Agent, fallback?: Agent): void {
     this.agents.set(agent.role, agent);
+    if (fallback !== undefined) this.fallbacks.set(agent.role, fallback);
   }
 
   roles(): AgentRole[] {
@@ -107,12 +115,14 @@ export class AgentRunner {
       attempts++;
       try {
         const output = await agent.run(input);
-        result = { id, role, ok: true, output, attempts };
+        result = { id, role, ok: true, output, attempts, degraded: false };
       } catch (error) {
         lastError = error;
         const exhausted = attempts > retries;
-        if (exhausted || error instanceof PermanentAgentError) {
-          result = { id, role, ok: false, output: null, attempts, error: String(lastError) };
+        if (error instanceof NoCredentialsError) {
+          result = await this.fallback(role, input, id, attempts, error);
+        } else if (exhausted || error instanceof PermanentAgentError) {
+          result = { id, role, ok: false, output: null, attempts, degraded: false, error: String(lastError) };
         } else {
           await sleep(this.backoffMs * 2 ** (attempts - 1));
         }
@@ -123,6 +133,33 @@ export class AgentRunner {
       await this.store.append({ ...result, input, startedAt, finishedAt: new Date().toISOString() });
     }
     return result;
+  }
+
+  private async fallback(
+    role: AgentRole,
+    input: unknown,
+    id: string,
+    attempts: number,
+    cause: NoCredentialsError,
+  ): Promise<AgentResult> {
+    const fallback = this.fallbacks.get(role);
+    if (fallback === undefined) {
+      return { id, role, ok: false, output: null, attempts, degraded: false, error: String(cause) };
+    }
+    try {
+      const output = await fallback.run(input);
+      return { id, role, ok: true, output, attempts, degraded: true };
+    } catch (error) {
+      return {
+        id,
+        role,
+        ok: false,
+        output: null,
+        attempts,
+        degraded: false,
+        error: `${String(cause)}; fallback failed: ${String(error)}`,
+      };
+    }
   }
 }
 
