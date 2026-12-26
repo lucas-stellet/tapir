@@ -148,6 +148,35 @@ describe("quote", () => {
     expect(() => quote({ origin: "CVO", destination: "ENY", weightKg: 1, express: false })).toThrow(UnknownCorridorError);
   });
 
+  it("charges a flat envelope fare at 0.5 kg, with no weight charge", () => {
+    // ASU–CVO 0.5 kg: envelope ₲ 45.000 flat, no weight charge; the ₲ 60.000 minimum applies
+    const q = quote({ origin: "ASU", destination: "CVO", weightKg: 0.5, express: false });
+    expect(q.base.format()).toBe("₲ 45.000");
+    expect(q.weightCharge.format()).toBe("₲ 0");
+    expect(q.total.format()).toBe("₲ 60.000");
+  });
+
+  it("switches to base plus weight just above the envelope limit, at 0.51 kg", () => {
+    // ASU–CVO 0.51 kg: base ₲ 43.200 + 0.51 kg at ₲ 12.000 = ₲ 6.120
+    const q = quote({ origin: "ASU", destination: "CVO", weightKg: 0.51, express: false });
+    expect(q.base.format()).toBe("₲ 43.200");
+    expect(q.weightCharge.format()).toBe("₲ 6.120");
+  });
+
+  it("keeps the remote surcharge and express on envelopes", () => {
+    // SDG–ASU 0.5 kg: envelope ₲ 45.000 + remote ₲ 25.000 = ₲ 70.000; fuel 6% → ₲ 74.200
+    // express × 1.8 = ₲ 133.560
+    const q = quote({ origin: "SDG", destination: "ASU", weightKg: 0.5, express: true });
+    expect(q.total.format()).toBe("₲ 133.560");
+    expect(q.surcharges.map((s) => s.label)).toEqual(["remote leg", "fuel"]);
+  });
+
+  it("prices envelopes the same in both directions of a leg", () => {
+    const there = quote({ origin: "SDG", destination: "ASU", weightKg: 0.5, express: false });
+    const back = quote({ origin: "ASU", destination: "SDG", weightKg: 0.5, express: false });
+    expect(back.total).toStrictEqual(there.total);
+  });
+
   it("lets a rate book be swapped", () => {
     const expensive: typeof DEFAULT_RATES = {
       ...DEFAULT_RATES,

@@ -8,7 +8,7 @@
  * the day's rate in one call with `quoteUsd`), never a storage one.
  */
 
-import { findCorridor, type Corridor } from "@tapir/core";
+import { ENVELOPE_MAX_KG, findCorridor, type Corridor } from "@tapir/core";
 import { type Shipment } from "@tapir/core";
 import { convert, Money } from "@tapir/core";
 
@@ -47,6 +47,8 @@ export interface WeightBand {
 export interface RateBook {
   /** Flat fare for the leg, before weight. */
   baseFare: (corridor: Corridor) => Money;
+  /** Flat fare for the leg of a document envelope (up to ENVELOPE_MAX_KG), in place of base and weight. */
+  envelopeFare: (corridor: Corridor) => Money;
   /** Marginal weight bands, lightest first; the last band must be open-ended. */
   weightBands: readonly WeightBand[];
   /** Remote legs pay this on top. */
@@ -65,6 +67,7 @@ export interface RateBook {
 
 export const DEFAULT_RATES: RateBook = {
   baseFare: (corridor) => Money.pyg(30_000 + corridor.distanceKm * 100),
+  envelopeFare: () => Money.pyg(45_000),
   weightBands: [
     { upToKg: 5, perKg: Money.pyg(12_000) },
     { upToKg: 20, perKg: Money.pyg(10_000) },
@@ -87,8 +90,9 @@ export function quote(request: QuoteRequest, rates: RateBook = DEFAULT_RATES): Q
   }
 
   const corridor = findCorridor(request.origin, request.destination);
-  const base = rates.baseFare(corridor);
-  const weightCharge = weightCost(request.weightKg, rates.weightBands);
+  const envelope = request.weightKg <= ENVELOPE_MAX_KG;
+  const base = envelope ? rates.envelopeFare(corridor) : rates.baseFare(corridor);
+  const weightCharge = envelope ? Money.zero("PYG") : weightCost(request.weightKg, rates.weightBands);
 
   const surcharges: Surcharge[] = [];
   let freight = base.add(weightCharge);
