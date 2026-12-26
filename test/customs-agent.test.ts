@@ -20,6 +20,15 @@ describe("CustomsAgent", () => {
     expect(prompter.prompts[0]).toContain("CDE to SDG");
   });
 
+  it("keeps the requested direction on a reverse-order cross-border leg", async () => {
+    const prompter = new ScriptedPrompter(['{"documents": ["Factura comercial"]}']);
+    const output = await new CustomsAgent(prompter).run({ origin: "SDG", destination: "CDE", weightKg: 1 });
+
+    expect(output.corridor).toEqual({ origin: "SDG", destination: "CDE" });
+    expect(prompter.prompts[0]).toContain("SDG to CDE");
+    expect(prompter.prompts[0]).not.toContain("CDE to SDG");
+  });
+
   it("refuses a pair of cities with no corridor, without asking the model", async () => {
     const prompter = new ScriptedPrompter([]);
     await expect(new CustomsAgent(prompter).run({ origin: "ASU", destination: "SDG", weightKg: 1 })).rejects.toThrow(

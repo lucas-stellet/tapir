@@ -60,7 +60,7 @@ export class QuoteAgent implements Agent {
     ];
     const prompt = [
       "You are the quote desk of Tapir, a parcel courier in Paraguay.",
-      `Leg: ${fare.corridor.origin} to ${fare.corridor.destination}, ${fare.corridor.distanceKm} km${fare.express ? ", express" : ""}.`,
+      `Leg: ${request.origin} to ${request.destination}, ${fare.corridor.distanceKm} km${fare.express ? ", express" : ""}.`,
       "The fare below is final. Do not change or recompute any amount.",
       ...lines,
       'Reply with JSON only: {"note": "<one or two sentences for the customer>"}',
@@ -68,7 +68,7 @@ export class QuoteAgent implements Agent {
     const reply = parseJsonReply(await this.prompter.complete(prompt)) as { note?: unknown };
 
     return {
-      corridor: { origin: fare.corridor.origin, destination: fare.corridor.destination, distanceKm: fare.corridor.distanceKm },
+      corridor: { origin: request.origin, destination: request.destination, distanceKm: fare.corridor.distanceKm },
       base: moneyJson(fare.base),
       weightCharge: moneyJson(fare.weightCharge),
       surcharges: fare.surcharges.map((s) => ({ label: s.label, amount: moneyJson(s.amount) })),

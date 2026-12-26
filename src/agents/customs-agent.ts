@@ -28,12 +28,12 @@ export class CustomsAgent implements Agent {
   async run(input: unknown): Promise<CustomsOutput> {
     const request = parseCustomsInput(input);
     const corridor = corridorFor(request);
-    const base = { corridor: { origin: corridor.origin, destination: corridor.destination } };
+    const base = { corridor: { origin: request.origin, destination: request.destination } };
     if (!corridor.crossBorder) return { ...base, required: false, documents: [] };
 
     const prompt = [
       "You prepare the paperwork checklist for a parcel that crosses a border in Paraguay.",
-      `Leg: ${corridor.origin} to ${corridor.destination}, ${request.weightKg} kg parcel.`,
+      `Leg: ${request.origin} to ${request.destination}, ${request.weightKg} kg parcel.`,
       "List the documents the courier needs to gather before the parcel can clear customs.",
       'Reply with JSON only: {"documents": ["<document>", ...]}',
     ].join("\n");

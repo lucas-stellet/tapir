@@ -17,6 +17,16 @@ describe("QuoteAgent", () => {
     expect(prompter.prompts[0]).toContain(`total: ${expected.total.format()}`);
   });
 
+  it("reports and prompts with the requested direction on a reverse-order leg", async () => {
+    const prompter = new ScriptedPrompter(['{"note": "Listo."}']);
+    const output = await new QuoteAgent(prompter).run({ origin: "CVO", destination: "ASU", weightKg: 1, express: false });
+    const forward = quote({ origin: "ASU", destination: "CVO", weightKg: 1, express: false });
+
+    expect(output.corridor).toEqual({ origin: "CVO", destination: "ASU", distanceKm: forward.corridor.distanceKm });
+    expect(output.total.minor).toBe(forward.total.minor.toString());
+    expect(prompter.prompts[0]).toContain("CVO to ASU");
+  });
+
   it("refuses bad input without asking the model", async () => {
     const prompter = new ScriptedPrompter([]);
     const agent = new QuoteAgent(prompter);
