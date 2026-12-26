@@ -26,7 +26,7 @@ npm install
 npm test          # vitest
 npm run typecheck # tsc --noEmit
 
-npm run cli -- quote ASU CDE 2.4                          # ₲ 118.402
+npm run cli -- quote ASU CDE 2.4                          # ₲ 123.490
 npm run cli -- quote ASU ENY 0.3 --express                # express ×1.8
 npm run cli -- quote ASU CDE 2.4 --usd 7850               # total also in dollars
 npm run cli -- quote ASU CDE 2.4 --usd 7850 --declared-usd 300  # + insurance on $300
