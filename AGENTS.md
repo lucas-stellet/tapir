@@ -20,12 +20,12 @@ does the routine work. This repository is the platform they run on.
   npm test
   ```
   CI runs the same two commands; a PR with red CI is not done.
-- **Money is `src/domain/money.ts` and nothing else.** PYG amounts are whole
+- **Money is `packages/core/src/domain/money.ts` and nothing else.** PYG amounts are whole
   guaraníes in minor units; never floats, never decimals on a guaraní.
   Convert only through `convert()`, at the edge, with an explicit rate.
 - **The shipment state machine is law.** New statuses need new edges in
   `TRANSITIONS`, and tests for every edge and every refusal.
-- **Tests live next to the behavior they pin down** (`test/*.test.ts`). A PR
+- **Tests live next to the behavior they pin down** (`packages/*/test/*.test.ts`). A PR
   that changes behavior without changing tests is incomplete.
 - **Conventional Commits** for every PR title (`feat:`, `fix:`, `refactor:`,
   `test:`, `docs:`, `ci:`, `chore:`), because main's history is release notes.
@@ -39,12 +39,14 @@ does the routine work. This repository is the platform they run on.
 ## Where things are
 
 ```
-src/domain/   money (₲/USD), corridors, shipments — the invariants live here
-src/quote/    the quote engine and the rate book
-src/tracking/ the tracking log and ETAs
-src/agents/   the runner: roles, retries, results — the seam for the Pi agents
-src/cli.ts    the desk clerk's one-liner
-test/         vitest, one file per module
+packages/core/    @tapir/core — the invariants live here
+  src/domain/   money (₲/USD), corridors, shipments
+  src/tracking/ the tracking log and ETAs
+  src/customs/  the courier declaration, IVA, and documents
+packages/quote/   @tapir/quote — the quote engine and the rate book
+packages/agents/  @tapir/agents — the runner: roles, retries, results; the seam for the Pi agents
+packages/cli/     @tapir/cli — the desk clerk's one-liner
+packages/*/test/  vitest, one file per module; the root vitest.config.ts runs them all
 ```
 
 ## The roadmap (what the agents build next)

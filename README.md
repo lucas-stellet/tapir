@@ -16,7 +16,7 @@ with a narrow role and typed inputs and outputs.
  └──────────┘            └───────────┘           └────────┘           └────────┘
        │                                                        Pi SDK sessions
        ▼
-  src/domain — corridors, shipments, money (₲ never has decimals)
+  packages/core/src/domain — corridors, shipments, money (₲ never has decimals)
 ```
 
 ## Quickstart

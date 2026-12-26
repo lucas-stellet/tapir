@@ -8,9 +8,9 @@
  * the day's rate in one call with `quoteUsd`), never a storage one.
  */
 
-import { findCorridor, type Corridor } from "../domain/corridor.js";
-import { type Shipment } from "../domain/shipment.js";
-import { convert, Money } from "../domain/money.js";
+import { findCorridor, type Corridor } from "@tapir/core";
+import { type Shipment } from "@tapir/core";
+import { convert, Money } from "@tapir/core";
 
 export interface Surcharge {
   label: string;

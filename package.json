@@ -4,16 +4,19 @@
   "description": "Agent-first logistics for the Paraguayan market, with autonomous agents on the Pi SDK",
   "type": "module",
   "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "cli": "tsx src/cli.ts"
+    "cli": "npm run cli -w @tapir/cli --"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -21,8 +24,5 @@
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "vitest": "^2.1.0"
-  },
-  "dependencies": {
-    "@earendil-works/pi-coding-agent": "^1.12.0"
   }
 }
