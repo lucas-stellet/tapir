@@ -11,6 +11,11 @@ describe("corridors", () => {
     }
   });
 
+  it("finds the LUC-3 legs with their distances and remote flags", () => {
+    expect(findCorridor("SDG", "ASU")).toMatchObject({ distanceKm: 410, transitHours: 6.5, remote: true, crossBorder: false });
+    expect(findCorridor("PJC", "CVO")).toMatchObject({ distanceKm: 404, transitHours: 6, remote: true, crossBorder: true });
+  });
+
   it("rejects unknown legs and round trips to nowhere", () => {
     expect(() => findCorridor("ASU", "ASU")).toThrow(UnknownCorridorError);
     // Coronel Oviedo to Encarnación: not a leg Tapir flies (yet)
@@ -116,6 +121,26 @@ describe("quote", () => {
     const there = quote({ origin: "ASU", destination: "CDE", weightKg: 2, express: false });
     const back = quote({ origin: "CDE", destination: "ASU", weightKg: 2, express: false });
     expect(back.total).toStrictEqual(there.total);
+  });
+
+  it("prices SDG–ASU the same in both directions, remote surcharge included", () => {
+    // 410 km → base ₲ 71.000 + 2 kg ₲ 24.000 + remote ₲ 25.000 = ₲ 120.000
+    // fuel 6% of ₲ 120.000 → +₲ 7.200
+    const there = quote({ origin: "SDG", destination: "ASU", weightKg: 2, express: false });
+    const back = quote({ origin: "ASU", destination: "SDG", weightKg: 2, express: false });
+    expect(there.total.format()).toBe("₲ 127.200");
+    expect(back.total).toStrictEqual(there.total);
+    expect(there.surcharges.map((s) => s.label)).toEqual(["remote leg", "fuel"]);
+  });
+
+  it("prices PJC–CVO the same in both directions, remote surcharge included", () => {
+    // 404 km → base ₲ 70.400 + 2 kg ₲ 24.000 + remote ₲ 25.000 = ₲ 119.400
+    // fuel 6% of ₲ 119.400 → +₲ 7.164
+    const there = quote({ origin: "PJC", destination: "CVO", weightKg: 2, express: false });
+    const back = quote({ origin: "CVO", destination: "PJC", weightKg: 2, express: false });
+    expect(there.total.format()).toBe("₲ 126.564");
+    expect(back.total).toStrictEqual(there.total);
+    expect(there.surcharges.map((s) => s.label)).toEqual(["remote leg", "fuel"]);
   });
 
   it("rejects unknown corridors and silly weights", () => {

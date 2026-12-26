@@ -14,8 +14,8 @@ describe("RouteAgent", () => {
   });
 
   it("refuses a path with a hop that is not a leg, without retrying the same question", async () => {
-    const agent = new RouteAgent(new ScriptedPrompter(['{"path": ["ASU", "SDG"]}']));
-    await expect(agent.run({ origin: "ASU", destination: "SDG" })).rejects.toThrow("no leg between ASU and SDG");
+    const agent = new RouteAgent(new ScriptedPrompter(['{"path": ["CVO", "SDG"]}']));
+    await expect(agent.run({ origin: "CVO", destination: "SDG" })).rejects.toThrow("no leg between CVO and SDG");
   });
 
   it("refuses a path that does not run between the requested ends", async () => {
