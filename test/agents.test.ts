@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { AgentRunner, ScriptedAgent, type AgentResult } from "../src/agents/runner.js";
+import {
+  AgentRunner,
+  MemoryRunStore,
+  PermanentAgentError,
+  ScriptedAgent,
+  type AgentResult,
+} from "../src/agents/runner.js";
 
 describe("AgentRunner", () => {
   it("runs a registered agent and reports success", async () => {
@@ -46,5 +52,34 @@ describe("AgentRunner", () => {
     const runner = new AgentRunner();
     await expect(runner.run("route", {})).rejects.toThrow("no agent registered");
     expect(runner.roles()).toEqual([]);
+  });
+});
+
+describe("AgentRunner dispatch", () => {
+  it("does not retry a permanent failure", async () => {
+    const runner = new AgentRunner({ backoffMs: 0 });
+    let calls = 0;
+    runner.register(
+      new ScriptedAgent("route", async () => {
+        calls++;
+        throw new PermanentAgentError("origin and destination must differ");
+      }),
+    );
+
+    const result = await runner.run("route", {});
+    expect(result).toMatchObject({ ok: false, attempts: 1 });
+    expect(calls).toBe(1);
+  });
+
+  it("persists every run, successful or not, with its input and timing", async () => {
+    const store = new MemoryRunStore();
+    const runner = new AgentRunner({ store, backoffMs: 0 });
+    runner.register(new ScriptedAgent("quote", async () => ({ total: "₲ 60.000" })));
+
+    const result = await runner.run("quote", { origin: "ASU", destination: "CVO" });
+
+    expect(store.records).toEqual([
+      expect.objectContaining({ id: result.id, role: "quote", ok: true, input: { origin: "ASU", destination: "CVO" } }),
+    ]);
   });
 });
