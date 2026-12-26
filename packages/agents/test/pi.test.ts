@@ -16,7 +16,7 @@ vi.mock("@earendil-works/pi-coding-agent", () => ({
 
 import { createPiPrompter, replyText } from "../src/agents/pi.js";
 import { createCrew } from "../src/agents/crew.js";
-import { MemoryRunStore, PermanentAgentError } from "../src/agents/runner.js";
+import { MemoryRunStore, NoCredentialsError } from "../src/agents/runner.js";
 
 const assistant = (content: unknown[], extra: Record<string, unknown> = {}) => ({
   role: "assistant",
@@ -73,7 +73,7 @@ describe("createPiPrompter", () => {
     createAgentSession.mockResolvedValue({ session, modelFallbackMessage: "log in to a provider" });
 
     const failure = await createPiPrompter().complete("hola").catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(PermanentAgentError);
+    expect(failure).toBeInstanceOf(NoCredentialsError);
     expect(failure).toMatchObject({ message: "log in to a provider" });
     expect(session.prompt).not.toHaveBeenCalled();
     expect(session.dispose).toHaveBeenCalledOnce();
