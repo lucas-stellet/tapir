@@ -85,11 +85,10 @@ Every `RunRecord` in the run store repeats the flag, so the history shows
 which answers were degraded.
 
 **Current state:** the runner supports the fallback and the tests pin its
-behavior (`packages/agents/test/agents.test.ts`). `createCrew()` does not
-register any fallback yet, so a run without credentials currently returns
-`ok: false` with the `NoCredentialsError` text rather than a degraded result.
-Registering the scripted fallbacks in `createCrew()` is follow-up work and is
-not part of this decision's record.
+behavior (`packages/agents/test/agents.test.ts`). `createCrew()` registers a
+fallback for each role (`packages/agents/src/agents/fallbacks.ts`): quote and
+tracking keep the domain's answer and replace the model's note, while route and
+customs return placeholders marked as such.
 
 ## Consequences
 

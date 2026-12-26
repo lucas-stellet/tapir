@@ -60,14 +60,66 @@ describe("createCrew", () => {
   });
 });
 
+const noCredentials = { complete: async () => Promise.reject(new NoCredentialsError("log in to a provider")) };
+
+const shipment = {
+  id: "CDE-012345",
+  origin: "ASU",
+  destination: "CDE",
+  weightKg: 2.4,
+  express: false,
+  createdAt: "2026-12-20T10:00:00Z",
+};
+
+describe("createCrew without credentials", () => {
+  it("serves each role from its scripted fallback and marks the result degraded", async () => {
+    const crew = createCrew({ prompter: noCredentials, backoffMs: 0 });
+
+    const quote = await crew.run("quote", { origin: "ASU", destination: "CDE", weightKg: 2.4, express: false });
+    expect(quote).toMatchObject({ role: "quote", ok: true, degraded: true, attempts: 1 });
+    expect(quote.output).toMatchObject({ total: { display: expect.any(String) }, note: expect.stringContaining("rate book") });
+
+    const route = await crew.run("route", { origin: "ASU", destination: "CDE" });
+    expect(route).toMatchObject({ role: "route", ok: true, degraded: true, output: { path: [] } });
+    expect(route.output).toMatchObject({ placeholder: expect.stringContaining("Placeholder") });
+
+    const customs = await crew.run("customs", { origin: "CDE", destination: "SDG", weightKg: 1 });
+    expect(customs).toMatchObject({ role: "customs", ok: true, degraded: true, output: { required: null, documents: [] } });
+    expect(customs.output).toMatchObject({ placeholder: expect.stringContaining("Placeholder") });
+
+    const tracking = await crew.run("tracking", { shipment, events: [] });
+    expect(tracking).toMatchObject({ role: "tracking", ok: true, degraded: true });
+    expect(tracking.output).toMatchObject({ shipmentId: "CDE-012345", summary: expect.stringContaining("No model") });
+  });
+
+  it("reports the route degraded and the other roles as Pi-capable after a fallback run", async () => {
+    const crew = createCrew({ prompter: noCredentials, backoffMs: 0 });
+    await crew.run("route", { origin: "ASU", destination: "CDE" });
+
+    expect(crew.health().map((h) => [h.role, h.mode, h.hasFallback, h.lastRunDegraded])).toEqual([
+      ["quote", "pi", true, null],
+      ["route", "degraded", true, true],
+      ["customs", "pi", true, null],
+      ["tracking", "pi", true, null],
+    ]);
+  });
+
+  it("still fails a run with bad input instead of serving the fallback", async () => {
+    const crew = createCrew({ prompter: noCredentials, backoffMs: 0 });
+    const result = await crew.run("route", { origin: "ASU", destination: "ASU" });
+    expect(result).toMatchObject({ ok: false, degraded: false });
+    expect(result.error).toContain("must differ");
+  });
+});
+
 describe("runner health", () => {
   it("reports every role as Pi for a full crew that has not run yet", () => {
     const crew = createCrew({ prompter: new ScriptedPrompter([]) });
     expect(crew.health()).toEqual([
-      { role: "quote", mode: "pi", hasFallback: false, lastRunDegraded: null },
-      { role: "route", mode: "pi", hasFallback: false, lastRunDegraded: null },
-      { role: "customs", mode: "pi", hasFallback: false, lastRunDegraded: null },
-      { role: "tracking", mode: "pi", hasFallback: false, lastRunDegraded: null },
+      { role: "quote", mode: "pi", hasFallback: true, lastRunDegraded: null },
+      { role: "route", mode: "pi", hasFallback: true, lastRunDegraded: null },
+      { role: "customs", mode: "pi", hasFallback: true, lastRunDegraded: null },
+      { role: "tracking", mode: "pi", hasFallback: true, lastRunDegraded: null },
     ]);
   });
 
@@ -77,7 +129,7 @@ describe("runner health", () => {
     expect(crew.health().find((h) => h.role === "quote")).toEqual({
       role: "quote",
       mode: "pi",
-      hasFallback: false,
+      hasFallback: true,
       lastRunDegraded: false,
     });
   });
