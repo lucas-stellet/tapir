@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quote } from "../src/quote/engine.js";
+import { quote } from "@tapir/quote";
 import { QuoteAgent } from "../src/agents/quote-agent.js";
 import { ScriptedPrompter } from "./support/scripted-prompter.js";
 

@@ -6,6 +6,10 @@ All notable changes to Tapir are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The repository is an npm workspace: `@tapir/core`, `@tapir/quote`, `@tapir/agents`, and `@tapir/cli` under `packages/`.
+
 ### Added
 
 - Coverage report with v8 (`npm run test:coverage`), with thresholds enforced in CI.

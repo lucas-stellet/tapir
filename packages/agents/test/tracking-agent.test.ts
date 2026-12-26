@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TrackingAgent } from "../src/agents/tracking-agent.js";
-import { type Shipment } from "../src/domain/shipment.js";
+import { type Shipment } from "@tapir/core";
 import { ScriptedPrompter } from "./support/scripted-prompter.js";
 
 const shipment: Shipment = {

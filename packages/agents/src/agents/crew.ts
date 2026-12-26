@@ -1,4 +1,4 @@
-import { type RateBook } from "../quote/engine.js";
+import { type RateBook } from "@tapir/quote";
 import { CustomsAgent } from "./customs-agent.js";
 import { type Prompter } from "./pi.js";
 import { QuoteAgent } from "./quote-agent.js";

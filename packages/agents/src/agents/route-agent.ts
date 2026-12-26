@@ -1,4 +1,4 @@
-import { CITY_NAMES, CORRIDORS, findCorridor, type CityCode, type Corridor } from "../domain/corridor.js";
+import { CITY_NAMES, CORRIDORS, findCorridor, type CityCode, type Corridor } from "@tapir/core";
 import { type Prompter } from "./pi.js";
 import { cityCode, inputObject, parseJsonReply } from "./reply.js";
 import { PermanentAgentError, type Agent } from "./runner.js";

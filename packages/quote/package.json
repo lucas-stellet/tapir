@@ -1,0 +1,19 @@
+{
+  "name": "@tapir/quote",
+  "version": "0.1.0",
+  "description": "Quote engine: weight bands, surcharges, insurance, and USD quotes",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tapir/core": "0.1.0"
+  }
+}

@@ -1,6 +1,6 @@
-import { type CityCode } from "../domain/corridor.js";
-import { Money } from "../domain/money.js";
-import { quote, type Quote, type RateBook } from "../quote/engine.js";
+import { type CityCode } from "@tapir/core";
+import { Money } from "@tapir/core";
+import { quote, type Quote, type RateBook } from "@tapir/quote";
 import { type Prompter } from "./pi.js";
 import { cityCode, parseJsonReply, text, weightKg, inputObject } from "./reply.js";
 import { PermanentAgentError, type Agent } from "./runner.js";

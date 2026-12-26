@@ -3,7 +3,7 @@
  * untrusted: a malformed one is a plain error, so the dispatcher retries it.
  */
 
-import { CITY_NAMES, type CityCode } from "../domain/corridor.js";
+import { CITY_NAMES, type CityCode } from "@tapir/core";
 import { PermanentAgentError } from "./runner.js";
 
 export function parseJsonReply(text: string): unknown {

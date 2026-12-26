@@ -1,0 +1,16 @@
+{
+  "name": "@tapir/core",
+  "version": "0.1.0",
+  "description": "Domain core: money, corridors, shipments, tracking log, and customs paperwork",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

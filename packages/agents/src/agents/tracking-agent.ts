@@ -1,5 +1,5 @@
-import { validateShipment, type Shipment, type ShipmentStatus } from "../domain/shipment.js";
-import { Tracker, TrackerError, type TrackingEvent } from "../tracking/tracker.js";
+import { validateShipment, type Shipment, type ShipmentStatus } from "@tapir/core";
+import { Tracker, TrackerError, type TrackingEvent } from "@tapir/core";
 import { type Prompter } from "./pi.js";
 import { cityCode, inputObject, parseJsonReply, text, weightKg } from "./reply.js";
 import { PermanentAgentError, type Agent } from "./runner.js";

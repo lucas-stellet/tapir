@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CORRIDORS, findCorridor, UnknownCorridorError } from "../src/domain/corridor.js";
-import { Money } from "../src/domain/money.js";
+import { CORRIDORS, findCorridor, UnknownCorridorError } from "@tapir/core";
+import { Money } from "@tapir/core";
 import { quote, quoteUsd, QuoteError, DEFAULT_RATES } from "../src/quote/engine.js";
 
 describe("corridors", () => {

@@ -8,9 +8,9 @@
  *   npm run cli -- quote ASU CDE 2.4 --usd 7850 --declared-usd 300
  */
 
-import { quote, quoteUsd, type QuoteRequest } from "./quote/engine.js";
-import { CITY_NAMES, type CityCode } from "./domain/corridor.js";
-import { convert, Money } from "./domain/money.js";
+import { quote, quoteUsd, type QuoteRequest } from "@tapir/quote";
+import { CITY_NAMES, type CityCode } from "@tapir/core";
+import { convert, Money } from "@tapir/core";
 
 interface CliArgs {
   origin: CityCode;
