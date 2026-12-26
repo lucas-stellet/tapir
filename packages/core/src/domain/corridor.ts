@@ -34,6 +34,8 @@ export const CORRIDORS: readonly Corridor[] = [
   leg("ASU", "PJC", 536, 8, true, true), // the long climb to the Brazilian border
   leg("ASU", "CVO", 132, 2.5, false, false), // Ruta 2, the crossroads
   leg("CDE", "SDG", 115, 2, true, true), // Ruta 10, the Itaipú lake country
+  leg("SDG", "ASU", 410, 6.5, true, false), // Ruta 10 and Ruta 3, the long way down to the capital
+  leg("PJC", "CVO", 404, 6, true, true), // Ruta 3 across the north to the Brazilian border
 ] as const;
 
 function leg(

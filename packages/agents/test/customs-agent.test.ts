@@ -31,8 +31,8 @@ describe("CustomsAgent", () => {
 
   it("refuses a pair of cities with no corridor, without asking the model", async () => {
     const prompter = new ScriptedPrompter([]);
-    await expect(new CustomsAgent(prompter).run({ origin: "ASU", destination: "SDG", weightKg: 1 })).rejects.toThrow(
-      "no corridor between ASU and SDG",
+    await expect(new CustomsAgent(prompter).run({ origin: "CVO", destination: "ENY", weightKg: 1 })).rejects.toThrow(
+      "no corridor between CVO and ENY",
     );
     expect(prompter.prompts).toEqual([]);
   });
