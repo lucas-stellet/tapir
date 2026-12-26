@@ -50,6 +50,13 @@ npm run cli -- quote ASU CDE 2.4 --usd 7850 --declared-usd 300  # + insurance on
   (`created → picked_up → … → delivered`), and tracking events never time-travel.
 - **Every behavior has a test.** CI runs typecheck and tests on every push and PR.
 
+## Architecture
+
+The architecture decisions live in [`docs/adr/`](docs/adr/README.md):
+
+- [ADR-0001](docs/adr/0001-workspace-split.md) — the repository as npm workspaces: `@tapir/core`, `@tapir/quote`, `@tapir/agents`, `@tapir/cli`.
+- [ADR-0002](docs/adr/0002-pi-sdk-seam.md) — the Pi SDK behind `AgentRunner`, one narrow role per agent, and the scripted fallback flagged as `degraded`.
+
 ## Status — v0
 
 The domain core (money, corridors, shipments), the tracking log, and the seam
