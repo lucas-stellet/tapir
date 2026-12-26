@@ -26,9 +26,10 @@ npm install
 npm test          # vitest
 npm run typecheck # tsc --noEmit
 
-npm run cli -- quote ASU CDE 2.4            # ₲ 111.700
-npm run cli -- quote ASU ENY 0.3 --express  # express ×1.8
-npm run cli -- quote ASU CDE 2.4 --usd 7850 # total also in dollars
+npm run cli -- quote ASU CDE 2.4                          # ₲ 118.402
+npm run cli -- quote ASU ENY 0.3 --express                # express ×1.8
+npm run cli -- quote ASU CDE 2.4 --usd 7850               # total also in dollars
+npm run cli -- quote ASU CDE 2.4 --usd 7850 --declared-usd 300  # + insurance on $300
 ```
 
 ## Corridors
@@ -51,6 +52,7 @@ npm run cli -- quote ASU CDE 2.4 --usd 7850 # total also in dollars
 
 ## Status — v0
 
-The domain core (money, corridors, shipments), a v0 quote engine, the tracking
-log, and the seam where the Pi-SDK agents plug in. See `AGENTS.md` for the
-roadmap the agents build next.
+The domain core (money, corridors, shipments), the tracking log, and the seam
+where the Pi-SDK agents plug in. The quote engine is at v1: weight bands,
+fuel surcharge, declared-value insurance, and a USD quote in one call
+(`quoteUsd`). See `AGENTS.md` for the roadmap the agents build next.
