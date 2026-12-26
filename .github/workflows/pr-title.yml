@@ -1,0 +1,26 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  conventional-title:
+    name: Conventional Commits title
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check the PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|refactor|test|docs|ci|build|style|chore|revert)(\([a-z0-9._/-]+\))?!?: .*[^[:space:]]'
+          if [[ "$PR_TITLE" =~ $pattern ]]; then
+            echo "OK: $PR_TITLE"
+          else
+            echo "PR title must follow Conventional Commits, e.g. 'feat: add quote weight bands' or 'ci(release): add changelog'."
+            echo "Got: $PR_TITLE"
+            exit 1
+          fi
