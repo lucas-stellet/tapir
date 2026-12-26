@@ -1,15 +1,15 @@
 /**
- * Where the autonomous agents will live.
+ * The agent seam: roles, a dispatcher that retries transient failures, and a
+ * run store that persists every dispatch so a crew's work survives a restart.
  *
- * Tapir's promise is that a crew of agents — a quote desk, a route planner, a
- * customs clerk, a tracking watcher — runs the platform's routine work. Each
- * agent is a Pi SDK session (`@earendil-works/pi-coding-agent`) with a narrow
- * role and typed inputs and outputs, dispatched by the runner below.
- *
- * This v0 ships only the dispatch mechanics (roles, retries, results) and a
- * scripted agent for the tests. The real Pi-backed agents arrive with the
- * agents package; until then the runner is the seam they plug into.
+ * Each role's agent is a Pi SDK session (see `./pi.ts`) with typed inputs and
+ * outputs; the runner knows nothing about models. Failures marked permanent
+ * (bad input, a refused transition) are not retried.
  */
+
+import { randomUUID } from "node:crypto";
+import { appendFile, mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
 
 export type AgentRole = "quote" | "route" | "customs" | "tracking";
 
@@ -18,7 +18,11 @@ export interface Agent {
   run(input: unknown): Promise<unknown>;
 }
 
+/** A failure retrying cannot fix: the input is wrong or the domain refuses it. */
+export class PermanentAgentError extends Error {}
+
 export interface AgentResult {
+  id: string;
   role: AgentRole;
   ok: boolean;
   output: unknown;
@@ -26,14 +30,59 @@ export interface AgentResult {
   error?: string;
 }
 
+export interface RunRecord extends AgentResult {
+  input: unknown;
+  startedAt: string;
+  finishedAt: string;
+}
+
+export interface RunStore {
+  append(record: RunRecord): Promise<void>;
+}
+
+export class MemoryRunStore implements RunStore {
+  readonly records: RunRecord[] = [];
+
+  async append(record: RunRecord): Promise<void> {
+    this.records.push(record);
+  }
+}
+
+/** Appends one JSON line per run, creating the file and its folder on first use. */
+export class FileRunStore implements RunStore {
+  private ready: Promise<void> | undefined;
+
+  constructor(readonly path: string) {}
+
+  async append(record: RunRecord): Promise<void> {
+    this.ready ??= mkdir(dirname(this.path), { recursive: true }).then(() => undefined);
+    await this.ready;
+    await appendFile(this.path, `${JSON.stringify(record)}\n`, "utf8");
+  }
+}
+
 export interface RunOptions {
   retries?: number;
 }
 
+export interface RunnerOptions {
+  store?: RunStore;
+  /** Wait before the first retry; doubles on each further one. */
+  backoffMs?: number;
+}
+
 const DEFAULT_RETRIES = 2;
+const DEFAULT_BACKOFF_MS = 200;
 
 export class AgentRunner {
   private readonly agents = new Map<AgentRole, Agent>();
+  private readonly store: RunStore | undefined;
+  private readonly backoffMs: number;
+
+  constructor(options: RunnerOptions = {}) {
+    this.store = options.store;
+    this.backoffMs = options.backoffMs ?? DEFAULT_BACKOFF_MS;
+  }
 
   register(agent: Agent): void {
     this.agents.set(agent.role, agent);
@@ -48,22 +97,40 @@ export class AgentRunner {
     if (agent === undefined) throw new Error(`no agent registered for role: ${role}`);
 
     const retries = options.retries ?? DEFAULT_RETRIES;
+    const id = randomUUID();
+    const startedAt = new Date().toISOString();
     let attempts = 0;
+    let result: AgentResult | undefined;
     let lastError: unknown;
-    while (attempts <= retries) {
+
+    while (result === undefined) {
       attempts++;
       try {
         const output = await agent.run(input);
-        return { role, ok: true, output, attempts };
+        result = { id, role, ok: true, output, attempts };
       } catch (error) {
         lastError = error;
+        const exhausted = attempts > retries;
+        if (exhausted || error instanceof PermanentAgentError) {
+          result = { id, role, ok: false, output: null, attempts, error: String(lastError) };
+        } else {
+          await sleep(this.backoffMs * 2 ** (attempts - 1));
+        }
       }
     }
-    return { role, ok: false, output: null, attempts, error: String(lastError) };
+
+    if (this.store !== undefined) {
+      await this.store.append({ ...result, input, startedAt, finishedAt: new Date().toISOString() });
+    }
+    return result;
   }
 }
 
-/** A test double: plays back canned outputs, optionally failing first. */
+function sleep(ms: number): Promise<void> {
+  return ms <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** A test double: plays back canned behavior. */
 export class ScriptedAgent implements Agent {
   constructor(
     readonly role: AgentRole,
