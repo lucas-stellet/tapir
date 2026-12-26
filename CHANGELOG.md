@@ -12,6 +12,7 @@ All notable changes to Tapir are recorded here. The format follows
 
 ### Added
 
+- The agent crew calls the Pi SDK by default: each model turn times out after two minutes, and a missing model is a permanent failure that is not retried.
 - Coverage report with v8 (`npm run test:coverage`), with thresholds enforced in CI.
 - Pull request title check: PR titles must follow Conventional Commits.
 
