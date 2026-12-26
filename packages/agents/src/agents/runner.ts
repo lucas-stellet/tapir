@@ -11,7 +11,20 @@ import { randomUUID } from "node:crypto";
 import { appendFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
-export type AgentRole = "quote" | "route" | "customs" | "tracking";
+export const AGENT_ROLES = ["quote", "route", "customs", "tracking"] as const;
+
+export type AgentRole = (typeof AGENT_ROLES)[number];
+
+/** `pi`: the Pi session serves the role. `degraded`: its last run was served by the scripted fallback. `missing`: no agent is registered. */
+export type RoleMode = "pi" | "degraded" | "missing";
+
+export interface RoleHealth {
+  role: AgentRole;
+  mode: RoleMode;
+  hasFallback: boolean;
+  /** Null until the role has run once in this process. */
+  lastRunDegraded: boolean | null;
+}
 
 export interface Agent {
   readonly role: AgentRole;
@@ -82,6 +95,7 @@ const DEFAULT_BACKOFF_MS = 200;
 export class AgentRunner {
   private readonly agents = new Map<AgentRole, Agent>();
   private readonly fallbacks = new Map<AgentRole, Agent>();
+  private readonly lastRunDegraded = new Map<AgentRole, boolean>();
   private readonly store: RunStore | undefined;
   private readonly backoffMs: number;
 
@@ -98,6 +112,14 @@ export class AgentRunner {
 
   roles(): AgentRole[] {
     return [...this.agents.keys()];
+  }
+
+  health(): RoleHealth[] {
+    return AGENT_ROLES.map((role) => {
+      const degraded = this.lastRunDegraded.get(role) ?? null;
+      const mode: RoleMode = !this.agents.has(role) ? "missing" : degraded === true ? "degraded" : "pi";
+      return { role, mode, hasFallback: this.fallbacks.has(role), lastRunDegraded: degraded };
+    });
   }
 
   async run(role: AgentRole, input: unknown, options: RunOptions = {}): Promise<AgentResult> {
@@ -129,6 +151,7 @@ export class AgentRunner {
       }
     }
 
+    this.lastRunDegraded.set(role, result.degraded);
     if (this.store !== undefined) {
       await this.store.append({ ...result, input, startedAt, finishedAt: new Date().toISOString() });
     }

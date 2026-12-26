@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createCrew } from "../src/agents/crew.js";
-import { FileRunStore, MemoryRunStore, type RunRecord } from "../src/agents/runner.js";
+import {
+  AgentRunner,
+  FileRunStore,
+  MemoryRunStore,
+  NoCredentialsError,
+  ScriptedAgent,
+  type RunRecord,
+} from "../src/agents/runner.js";
 import { ScriptedPrompter } from "./support/scripted-prompter.js";
 
 describe("createCrew", () => {
@@ -50,5 +57,75 @@ describe("createCrew", () => {
     ]);
     expect(records[0]!.output).toMatchObject({ note: "Listo." });
     expect(Date.parse(records[0]!.finishedAt)).toBeGreaterThanOrEqual(Date.parse(records[0]!.startedAt));
+  });
+});
+
+describe("runner health", () => {
+  it("reports every role as Pi for a full crew that has not run yet", () => {
+    const crew = createCrew({ prompter: new ScriptedPrompter([]) });
+    expect(crew.health()).toEqual([
+      { role: "quote", mode: "pi", hasFallback: false, lastRunDegraded: null },
+      { role: "route", mode: "pi", hasFallback: false, lastRunDegraded: null },
+      { role: "customs", mode: "pi", hasFallback: false, lastRunDegraded: null },
+      { role: "tracking", mode: "pi", hasFallback: false, lastRunDegraded: null },
+    ]);
+  });
+
+  it("reports a Pi role as Pi after a normal run", async () => {
+    const crew = createCrew({ prompter: new ScriptedPrompter(['{"note": "Listo."}']), backoffMs: 0 });
+    await crew.run("quote", { origin: "ASU", destination: "CVO", weightKg: 1, express: false });
+    expect(crew.health().find((h) => h.role === "quote")).toEqual({
+      role: "quote",
+      mode: "pi",
+      hasFallback: false,
+      lastRunDegraded: false,
+    });
+  });
+
+  it("marks a role degraded when its last run was served by the scripted fallback", async () => {
+    const runner = new AgentRunner({ backoffMs: 0 });
+    runner.register(
+      new ScriptedAgent("route", async () => {
+        throw new NoCredentialsError("log in to a provider");
+      }),
+      new ScriptedAgent("route", async () => ({ legs: ["ASU-CDE"] })),
+    );
+    runner.register(new ScriptedAgent("quote", async () => ({ total: "₲ 1" })));
+
+    await runner.run("route", { origin: "ASU", destination: "CDE" });
+    expect(runner.health()).toEqual([
+      { role: "quote", mode: "pi", hasFallback: false, lastRunDegraded: null },
+      { role: "route", mode: "degraded", hasFallback: true, lastRunDegraded: true },
+      { role: "customs", mode: "missing", hasFallback: false, lastRunDegraded: null },
+      { role: "tracking", mode: "missing", hasFallback: false, lastRunDegraded: null },
+    ]);
+  });
+
+  it("returns a role to Pi once a later run is not degraded", async () => {
+    const runner = new AgentRunner({ backoffMs: 0 });
+    let credentials = false;
+    runner.register(
+      new ScriptedAgent("tracking", async () => {
+        if (!credentials) throw new NoCredentialsError("log in to a provider");
+        return { status: "in_transit" };
+      }),
+      new ScriptedAgent("tracking", async () => ({ status: "unknown" })),
+    );
+
+    await runner.run("tracking", { id: "CDE-012345" });
+    credentials = true;
+    await runner.run("tracking", { id: "CDE-012345" });
+    expect(runner.health().find((h) => h.role === "tracking")).toMatchObject({ mode: "pi", lastRunDegraded: false });
+  });
+
+  it("reports a crew with a missing role", () => {
+    const runner = new AgentRunner();
+    runner.register(new ScriptedAgent("quote", async () => ({ total: "₲ 1" })));
+    expect(runner.health().map((h) => [h.role, h.mode])).toEqual([
+      ["quote", "pi"],
+      ["route", "missing"],
+      ["customs", "missing"],
+      ["tracking", "missing"],
+    ]);
   });
 });
