@@ -12,7 +12,8 @@ describe("QuoteAgent", () => {
     const expected = quote({ origin: "ASU", destination: "CDE", weightKg: 2.4, express: false });
 
     expect(output.total).toEqual({ currency: "PYG", minor: expected.total.minor.toString(), display: expected.total.format() });
-    expect(output.surcharges).toEqual([{ label: "remote leg", amount: expect.objectContaining({ currency: "PYG" }) }]);
+    expect(output.surcharges.map((s) => s.label)).toEqual(expected.surcharges.map((s) => s.label));
+    expect(output.surcharges.map((s) => s.amount.minor)).toEqual(expected.surcharges.map((s) => s.amount.minor.toString()));
     expect(output.note).toBe("Listo, sale hoy.");
     expect(prompter.prompts[0]).toContain(`total: ${expected.total.format()}`);
   });
